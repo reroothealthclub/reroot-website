@@ -254,7 +254,7 @@ def verrijk(g):
         '@context': 'https://schema.org',
         '@type': 'HealthClub',
         'name': g['bedrijf']['naam'],
-        'description': 'Open Gym en coaching in %s: elke dag open, train zelfstandig of met een coach.' % g['adres']['gemeente'],
+        'description': 'Health Club en coaching in %s: fitness en gym, elke dag open, train zelfstandig of met een coach.' % g['adres']['gemeente'],
         'url': basis,
         'image': pub['deelbeeld_url'],
         'areaServed': {'@type': 'City', 'name': g['adres']['gemeente']},
