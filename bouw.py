@@ -254,8 +254,10 @@ def verrijk(g):
         '@context': 'https://schema.org',
         '@type': 'HealthClub',
         'name': g['bedrijf']['naam'],
+        'description': 'Health Club en coaching in %s: fitness en gym, elke dag open, train zelfstandig of met een coach.' % g['adres']['gemeente'],
         'url': basis,
         'image': pub['deelbeeld_url'],
+        'areaServed': {'@type': 'City', 'name': g['adres']['gemeente']},
         'sameAs': [u for u in (g['links'].get('instagram'), g['links'].get('tiktok')) if u],
         'telephone': g['contact']['telefoon_link'],
         'email': g['contact']['email'],
@@ -279,6 +281,45 @@ def verrijk(g):
 
 def _ld(gegevens):
     return json.dumps(gegevens, ensure_ascii=False).replace('</', '<\\/')
+
+
+def _lijst_na(tekst, kop, tag):
+    """De <li>-teksten van de eerste <ul>/<ol> na de tussentitel `kop`."""
+    m = re.search(r'<h2[^>]*>\s*%s\s*</h2>\s*<%s>(.*?)</%s>' % (kop, tag, tag), tekst, re.S)
+    if not m:
+        return []
+    return [html.unescape(re.sub(r'<[^>]+>', '', li)).strip() for li in re.findall(r'<li>(.*?)</li>', m.group(1), re.S)]
+
+
+def _artikel_ld(a, g, basis):
+    """Gestructureerde gegevens voor Google: Recipe voor een recept, anders Article. Alleen echte gegevens uit het artikel."""
+    org = {'@type': 'Organization', 'name': g['bedrijf']['naam'], 'url': basis}
+    d = {'@context': 'https://schema.org', 'name' if a['is_recept'] else 'headline': a['titel'],
+         'description': a['beschrijving'], 'url': basis + a['url'], 'inLanguage': 'nl-BE', 'author': org}
+    if a['beeld']:
+        d['image'] = basis + a['beeld']
+    if a['is_recept']:
+        d['@type'] = 'Recipe'
+        d['recipeCategory'] = a['categorie']
+        if a['porties']:
+            d['recipeYield'] = '%s portie%s' % (a['porties'], '' if a['porties'] == '1' else 's')
+        ingr = _lijst_na(a['tekst'], 'Ingrediënten', 'ul')
+        stappen = _lijst_na(a['tekst'], 'Bereiding', 'ol')
+        if ingr:
+            d['recipeIngredient'] = ingr
+        if stappen:
+            d['recipeInstructions'] = [{'@type': 'HowToStep', 'text': t} for t in stappen]
+        voeding = {}
+        if a['kcal']:
+            voeding['calories'] = '%s kcal' % a['kcal']
+        if a['eiwit']:
+            voeding['proteinContent'] = '%s g' % a['eiwit']
+        if voeding:
+            d['nutrition'] = dict({'@type': 'NutritionInformation'}, **voeding)
+    else:
+        d['@type'] = 'Article'
+        d['publisher'] = org
+    return d
 
 
 def _controleer_foto(pad, waar):
@@ -442,16 +483,18 @@ def lees_artikels():
         spotify = meta.get('spotify', '')
         if spotify and not spotify.startswith('https://open.spotify.com/embed/'):
             raise Bouwfout('%s: "spotify" moet beginnen met https://open.spotify.com/embed/' % naam)
-        kort = meta['beschrijving']
-        if len(kort) > 180:
-            kort = kort[:177].rsplit(' ', 1)[0] + '…'
+        # zoekbeschrijving: korte tekst voor Google (± 155 tekens); anders de beschrijving, ingekort
+        kort = meta.get('zoekbeschrijving') or meta['beschrijving']
+        if len(kort) > 160:
+            kort = kort[:157].rsplit(' ', 1)[0] + '…'
         try:
             volgorde = int(meta.get('volgorde', '999'))
         except ValueError:
             raise Bouwfout('%s: "volgorde" moet een getal zijn.' % naam)
         lijst.append({
             'bronbestand': bestand, 'url': 'kennisbank-' + bestand,
-            'titel': meta['titel'], 'beschrijving': meta['beschrijving'], 'beschrijving_kort': kort,
+            'titel': meta['titel'], 'zoektitel': meta.get('zoektitel', ''),
+            'beschrijving': meta['beschrijving'], 'beschrijving_kort': kort,
             'soort': soort, 'is_podcast': soort == 'podcast', 'is_recept': soort == 'recept', 'pijler': pijler,
             'porties': meta.get('porties', ''), 'tijd': meta.get('tijd', ''),
             'eiwit': meta.get('eiwit', ''), 'kcal': meta.get('kcal', ''),
@@ -551,13 +594,14 @@ def bouw(uit=UIT, stil=False, gegevens=None):
         andere = [x for x in artikels if x is not a and x['soort'] == a['soort']][:2]
         pagina = {
             'sleutel': 'kennisbank', 'bestand': a['url'],
-            'titel': '%s | Kenniscentrum | Reroot' % a['titel'],
+            'titel': '%s | Reroot' % (a['zoektitel'] or a['titel']),
             'beschrijving': a['beschrijving_kort'], 'is_home': False, 'is_404': False,
             'url': basis + a['url'], 'indexeren': indexeren,
-            'ld': _ld({'@context': 'https://schema.org', '@type': 'BreadcrumbList', 'itemListElement': [
+            'ld': _ld([{'@context': 'https://schema.org', '@type': 'BreadcrumbList', 'itemListElement': [
                 {'@type': 'ListItem', 'position': 1, 'name': 'Home', 'item': basis},
                 {'@type': 'ListItem', 'position': 2, 'name': 'Kenniscentrum', 'item': basis + 'kennisbank.html'},
-                {'@type': 'ListItem', 'position': 3, 'name': a['titel'], 'item': basis + a['url']}]}),
+                {'@type': 'ListItem', 'position': 3, 'name': a['titel'], 'item': basis + a['url']}]},
+                _artikel_ld(a, g, basis)]),
         }
         scopes = [g, {'pagina': pagina, 'actief': {'kennisbank': True}, 'artikel': a, 'verder_lezen': andere}]
         tekst_html = sj.toon(_ontleed(a['tekst'], naam), scopes, naam)

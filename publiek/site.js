@@ -22,7 +22,7 @@
     'over-reroot': 'over-reroot.html', 'contact': 'contact.html', 'kennisbank': 'kennisbank.html',
     'podcast': 'kennisbank.html#podcast', 'home': 'index.html' };
   var hash = (location.hash || '').slice(1);
-  if (document.querySelector('.hero-word') && oud[hash]) { location.replace(oud[hash]); return; }
+  if (document.querySelector('.hero-word') && Object.prototype.hasOwnProperty.call(oud, hash)) { location.replace(oud[hash]); return; }
 
   // 1b. vaste menubalk: doorzichtig bovenaan de pagina, donker zodra je scrolt
   var balk = document.querySelector('.kop .hero-head');
@@ -170,6 +170,30 @@
     var m = document.querySelector('details.mnav[open]');
     if (m) { m.open = false; m.querySelector('summary').focus(); }
   });
+
+  // 2a. knop 'naar boven': verschijnt zodra je ruim een scherm naar beneden gescrold hebt.
+  (function () {
+    var knop = document.querySelector('[data-naar-boven]');
+    if (!knop) return;
+    knop.hidden = false;
+    var bezig = false;
+    function kijk() {
+      bezig = false;
+      var aan = window.pageYOffset > window.innerHeight * 1.2;
+      knop.classList.toggle('zichtbaar', aan);
+      knop.tabIndex = aan ? 0 : -1;
+      knop.setAttribute('aria-hidden', aan ? 'false' : 'true');
+    }
+    window.addEventListener('scroll', function () {
+      if (!bezig) { bezig = true; window.requestAnimationFrame(kijk); }
+    }, { passive: true });
+    kijk();
+    knop.addEventListener('click', function () {
+      window.scrollTo(0, 0); // zacht of meteen: html{scroll-behavior} volgt 'minder beweging'
+      var eerste = document.querySelector('.hero-head a');
+      if (eerste) eerste.focus({ preventScroll: true });
+    });
+  })();
 
   // 2b. diensten van anderen (Google-reviews via EmbedSocial, Spotify-speler) laden pas na een klik.
   // Zo plaatst de site zelf geen cookies van derden zonder dat de bezoeker erom vraagt, en is geen cookiebanner nodig.
@@ -430,6 +454,16 @@
     teControleren[j].addEventListener('change', function () { if (this.required || this.value) controleer(this); });
   }
 
+  // Telt een geslaagde aanvraag in de bezoekersteller (als die ingesteld is). Alleen het soort
+  // aanvraag, nooit naam, e-mail of andere ingevulde gegevens. Een fout hier stoort het formulier nooit.
+  function meetAanvraag(naam) {
+    try {
+      if (window.umami && typeof window.umami.track === 'function') window.umami.track(naam);
+      else if (window.goatcounter && typeof window.goatcounter.count === 'function')
+        window.goatcounter.count({ path: naam, title: naam, event: true });
+    } catch (e) { /* teller onbereikbaar: niets aan de hand */ }
+  }
+
   function gegevens() {
     var vk = form.elements.voorkeur, vkVak = document.getElementById('vk-vak');
     return {
@@ -526,6 +560,7 @@
       if (resultaat && resultaat.success === false) throw new Error('geweigerd');
       // Pas nu, nadat de dienst de aanvraag heeft aanvaard, tonen we succes.
       doos.setAttribute('data-status', 'verzonden');
+      meetAanvraag(d.intake ? 'intake-aanvraag' : 'contact-aanvraag');
       toon('melding-ok', true);
       document.getElementById('melding-ok').focus();
     }).catch(function () {
