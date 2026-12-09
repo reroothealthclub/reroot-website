@@ -52,6 +52,7 @@
 
   "adres": {
     "naam_locatie": "Reroot Health Club",
+    "ook_voor": ["Kinrooi"],
     "straat": "Slachthuisstraat 35a",
     "postcode": "3680",
     "gemeente": "Maaseik",
