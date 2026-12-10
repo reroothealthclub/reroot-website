@@ -841,9 +841,7 @@ h1,h2,h3{overflow-wrap:break-word}
 .fe-vn img{display:block;width:100%;height:auto}
 @media (min-width:760px){.fe-vn{grid-template-columns:repeat(2,minmax(0,1fr));gap:24px}}
 .fe-klein a{color:var(--iv)}
-/* link naar Het Freteffect in het menu: pas zichtbaar als er plaats is */
-.hero-nav a.nav-fe{display:none}
-@media (min-width:1440px){.hero-nav a.nav-fe{display:inline-flex}}
+/* link naar Het Freteffect in het menu: altijd zichtbaar (getest: past op één regel vanaf 1100 px) */
 .coach-txt .tlink{align-self:flex-start;color:#ECE8DD}
 @media (prefers-reduced-motion:reduce){.fe-btn{transition:none}}
 
