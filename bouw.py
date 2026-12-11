@@ -296,6 +296,8 @@ def _artikel_ld(a, g, basis):
     org = {'@type': 'Organization', 'name': g['bedrijf']['naam'], 'url': basis}
     d = {'@context': 'https://schema.org', 'name' if a['is_recept'] else 'headline': a['titel'],
          'description': a['beschrijving'], 'url': basis + a['url'], 'inLanguage': 'nl-BE', 'author': org}
+    if a.get('auteur'):
+        d['author'] = {'@type': 'Person', 'name': a['auteur'], 'worksFor': org}
     if a['beeld']:
         d['image'] = basis + a['beeld']
     if a['is_recept']:
@@ -459,7 +461,7 @@ PIJLERS = ('Voeding', 'Beweging', 'Levensstijl')
 def lees_artikels():
     """Leest bron/artikels/*.html. Elk bestand begint met een blokje tussen --- met
     titel, beschrijving, soort (artikel, podcast of recept), pijler (Voeding, Beweging of Levensstijl;
-    niet nodig bij een recept), categorie, volgorde, beeld en spotify. Een recept heeft ook porties, tijd,
+    niet nodig bij een recept), categorie, volgorde, beeld, spotify, auteur en auteur_rol. Een recept heeft ook porties, tijd,
     eiwit en kcal (schattingen per portie)."""
     map_artikels = os.path.join(BRON, 'artikels')
     lijst = []
@@ -501,6 +503,7 @@ def lees_artikels():
             'categorie': meta.get('categorie', '') or ('Podcast' if soort == 'podcast' else 'Artikel'),
             'volgorde': volgorde, 'beeld': beeld, 'spotify': spotify, 'tekst': tekst,
             'uitgelicht': meta.get('uitgelicht', '').lower() in ('ja', 'true', '1'),
+            'auteur': meta.get('auteur', ''), 'auteur_rol': meta.get('auteur_rol', ''),
         })
     lijst.sort(key=lambda a: (a['volgorde'], a['titel']))
     return lijst
