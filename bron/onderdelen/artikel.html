@@ -3,7 +3,8 @@
 <nav class="crumb" aria-label="Kruimelpad"><a href="index.html">Home</a><span aria-hidden="true">/</span><a href="kennisbank.html">Kenniscentrum</a><span aria-hidden="true">/</span><span class="ktag" style="background:#1F3B37;color:#ECE8DD">{{artikel.categorie}}</span></nav>
 <h1 class="disp" style="margin:0;font-size:clamp(36px,calc(var(--u)*.056),84px);line-height:1.04;color:#ECE8DD;max-width:20ch">{{artikel.titel}}</h1>
 <p class="lead" style="color:#D5DCD3;max-width:60ch">{{artikel.beschrijving}}</p>
-{{#if artikel.is_recept}}<dl class="recept-meta">{{#if artikel.porties}}<div><dt>Porties</dt><dd>{{artikel.porties}}</dd></div>{{/if}}{{#if artikel.tijd}}<div><dt>Tijd</dt><dd>{{artikel.tijd}}</dd></div>{{/if}}{{#if artikel.eiwit}}<div><dt>Eiwit per portie</dt><dd>± {{artikel.eiwit}} g</dd></div>{{/if}}{{#if artikel.kcal}}<div><dt>Per portie</dt><dd>± {{artikel.kcal}} kcal</dd></div>{{/if}}</dl>
+{{#if artikel.auteur}}<p style="margin:0;font-size:16px;color:#D5DCD3">Door <b style="color:#ECE8DD;font-weight:500">{{artikel.auteur}}</b>{{#if artikel.auteur_rol}}, {{artikel.auteur_rol}}{{/if}}</p>
+{{/if}}{{#if artikel.is_recept}}<dl class="recept-meta">{{#if artikel.porties}}<div><dt>Porties</dt><dd>{{artikel.porties}}</dd></div>{{/if}}{{#if artikel.tijd}}<div><dt>Tijd</dt><dd>{{artikel.tijd}}</dd></div>{{/if}}{{#if artikel.eiwit}}<div><dt>Eiwit per portie</dt><dd>± {{artikel.eiwit}} g</dd></div>{{/if}}{{#if artikel.kcal}}<div><dt>Per portie</dt><dd>± {{artikel.kcal}} kcal</dd></div>{{/if}}</dl>
 {{/if}}
 </div>
 </section>
