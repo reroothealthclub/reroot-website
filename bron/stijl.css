@@ -607,6 +607,9 @@ button:focus-visible{outline:3px solid #1F3B37;outline-offset:3px}
 
 /* artikel- en podcastpagina's */
 .art-beeld{aspect-ratio:16/9;border-radius:18px}
+.art-foto{margin:12px 0}
+.art-foto.hoog{width:100%;max-width:560px;align-self:center}
+.art-foto img{display:block;width:100%;height:auto;border-radius:18px}
 .art-speler{display:block;width:100%;border:0;border-radius:12px}
 .art h3{margin:8px 0 0;font-size:22px;font-weight:700;line-height:1.3;color:#1F3B37}
 .art a{color:#1F3B37}
